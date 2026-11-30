@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jordan Weather KNN: Interactive Demo & Docs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090d16;
+    --bg-elev: #0f172a;
+    --card: #111827;
+    --card-hover: #1e293b;
+    --ink: #f1f5f9;
+    --mute: #94a3b8;
+    --line: #1e293b;
+    --line-strong: #334155;
+    --knn: #38bdf8;
+    --knn-glow: rgba(56, 189, 248, 0.16);
+    --per: #fbbf24;
+    --clim: #34d399;
+    --obs: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 50% 0%, #131c31 0%, var(--bg) 60%);
+    color: var(--ink);
+    font: 15px/1.6 "Inter", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px 18px 56px;
+  }
+  .badge-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 500 12px "JetBrains Mono", monospace;
+    color: var(--knn);
+    background: var(--knn-glow);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--knn);
+    box-shadow: 0 0 8px var(--knn);
+  }
+  h1 {
+    font: 700 clamp(26px, 4.5vw, 38px)/1.15 "Inter", sans-serif;
+    letter-spacing: -0.025em;
+    margin: 4px 0 8px;
+    color: #fff;
+  }
+  h2 {
+    font: 600 20px/1.3 "Inter", sans-serif;
+    letter-spacing: -0.015em;
+    margin: 0 0 10px;
+    color: #fff;
+  }
+  .sub {
+    color: var(--mute);
+    margin: 0 0 20px;
+    max-width: 74ch;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font: 500 12px "JetBrains Mono", monospace;
+    color: var(--mute);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+  .stat b {
+    font-size: 21px;
+    display: block;
+    margin-top: 2px;
+    color: var(--ink);
+  }
+  .stat.accent {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), var(--card));
+  }
+  .stat.accent b { color: var(--knn); }
+
+  nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: var(--bg-elev);
+    border: 1px solid var(--line-strong);
+    padding: 5px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  nav button {
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 15px;
+    font: 600 13.5px "Inter", sans-serif;
+    color: var(--mute);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  nav button:hover {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  nav button.on {
+    color: #090d16;
+    background: var(--knn);
+    box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  }
+  .card-title {
+    display: block;
+    font-weight: 600;
+    font-size: 15px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: end;
+    margin-bottom: 12px;
+  }
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--mute);
+    display: block;
+    margin-bottom: 4px;
+  }
+  select, input[type=date], button.b {
+    font: 13.5px "Inter", sans-serif;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: var(--bg-elev);
+    color: var(--ink);
+  }
+  select:focus, input[type=date]:focus {
+    outline: none;
+    border-color: var(--knn);
+  }
+  button.b {
+    cursor: pointer;
+    font-weight: 500;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button.b:hover {
+    border-color: var(--knn);
+    background: var(--card-hover);
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  svg text {
+    font: 11px "JetBrains Mono", monospace;
+    fill: var(--mute);
+  }
+  .leg {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--mute);
+    margin-top: 10px;
+  }
+  .leg i {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 13px "JetBrains Mono", monospace;
+  }
+  th {
+    color: var(--mute);
+    font-weight: 500;
+    padding: 8px 8px;
+    text-align: right;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  td {
+    padding: 7px 8px;
+    text-align: right;
+    border-bottom: 1px solid var(--line);
+  }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  .note {
+    color: var(--mute);
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .msg {
+    color: var(--per);
+    font-size: 13px;
+    min-height: 20px;
+  }
+  .sl {
+    display: grid;
+    grid-template-columns: 92px 1fr 56px;
+    gap: 10px;
+    align-items: center;
+    font: 13px "JetBrains Mono", monospace;
+    padding: 3px 0;
+  }
+  input[type=range] {
+    accent-color: var(--knn);
+    width: 100%;
+    cursor: pointer;
+  }
+  .bar {
+    display: inline-block;
+    height: 8px;
+    background: linear-gradient(90deg, #0284c7, var(--knn));
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  .hide { display: none; }
+  footer {
+    color: var(--mute);
+    font-size: 12.5px;
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-strong);
+  }
+  a { color: var(--knn); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font: 12.5px "JetBrains Mono", monospace;
+    background: var(--bg-elev);
+    color: var(--knn);
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+  }
+  pre {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    overflow-x: auto;
+    font: 12.5px/1.6 "JetBrains Mono", monospace;
+    color: #e2e8f0;
+  }
+  pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+  }
+  .pre-wrap { position: relative; }
+  .copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font: 500 11px "JetBrains Mono", monospace;
+    padding: 4px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .copy-btn:hover {
+    border-color: var(--knn);
+    color: var(--knn);
+  }
+  .rm-list {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    line-height: 1.65;
+  }
+  .rm-list li { margin-bottom: 5px; }
+  .pill {
+    display: inline-block;
+    font: 500 11.5px "JetBrains Mono", monospace;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elev);
+    color: var(--knn);
+    margin: 2px 4px 2px 0;
+  }
+  .banner-warn {
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.08);
+    color: #fde68a;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="badge-top"><span class="dot-live"></span> INTRO TO AI @ TTU · IN-BROWSER KNN ENGINE</div>
+  <h1>Can the past forecast Jordan’s weather?</h1>
+  <p class="sub">A real K-Nearest-Neighbors model (<code>k = 50</code>, distance-weighted) running directly in your browser. It forecasts the next 7 days of daily mean temperature at 10 locations across Jordan by finding similar synoptic patterns from 2022–2025.</p>
+
+  <div class="stats">
+    <div class="stat accent">KNN (k=50)<b>1.91 °C</b></div>
+    <div class="stat">Persistence<b>2.22 °C</b></div>
+    <div class="stat">Climatology<b>2.32 °C</b></div>
+    <div class="stat">Held-out Test<b>2026</b></div>
+  </div>
+
+  <p id="err" class="card banner-warn hide">Couldn’t fetch <code>model_data.json</code>—running with a built-in synthetic analog preview. To load the full 2022–2026 Open-Meteo dataset locally, run <code>python -m http.server</code> inside the <code>docs</code> folder and open <code>localhost:8000</code>.</p>
+
+  <nav>
+    <button class="on" data-t="bt">Backtest 2026</button>
+    <button data-t="sim">What-if simulator</button>
+    <button data-t="res">Results</button>
+    <button data-t="readme">README.md</button>
+  </nav>
+
+  <!-- TAB 1: BACKTEST 2026 -->
+  <section id="bt">
+    <div class="card">
+      <div class="row">
+        <div><label>City</label><select id="btCity"></select></div>
+        <div><label>Forecast made on</label><input type="date" id="btDate"></div>
+        <button class="b" id="prev">← Prev day</button>
+        <button class="b" id="next">Next day →</button>
+      </div>
+      <p class="note">Pick a real day in 2026. The model sees only the past week, and we compare its forecast with what actually happened.</p>
+      <p class="msg" id="btMsg"></p>
+      <div id="btChart"></div>
+      <div class="leg">
+        <span><i style="background:var(--obs)"></i>Observed</span>
+        <span><i style="background:var(--knn)"></i>KNN</span>
+        <span><i style="background:var(--per)"></i>Persistence</span>
+        <span><i style="background:var(--clim)"></i>Climatology</span>
+      </div>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Day</th><th>Actual</th><th>KNN</th><th>KNN err</th><th>Pers. err</th><th>Clim. err</th></tr></thead>
+        <tbody id="btTable"></tbody>
+      </table>
+      <p class="note" id="btSum"></p>
+    </div>
+  </section>
+
+  <!-- TAB 2: WHAT-IF SIMULATOR -->
+  <section id="sim" class="hide">
+    <div class="card">
+      <div class="row">
+        <div><label>Location</label><select id="sCity"></select></div>
+        <div><label>Date (sets time of year)</label><input type="date" id="sDate"></div>
+        <button class="b" id="warm">+3 °C</button>
+        <button class="b" id="cold">−3 °C</button>
+        <button class="b" id="real">Reset to real day</button>
+      </div>
+      <p class="note">Drag the last 7 temperatures. KNN searches the training data for the 50 most similar situations and averages what happened next in each. The faint cyan lines are those 50 futures.</p>
+      <div id="sl"></div>
+    </div>
+    <div class="card">
+      <div id="sChart"></div>
+      <div class="leg">
+        <span><i style="background:var(--obs)"></i>Your input</span>
+        <span><i style="background:var(--knn)"></i>KNN forecast</span>
+        <span><i style="background:var(--per)"></i>Persistence</span>
+        <span><i style="background:var(--clim)"></i>Climatology</span>
+        <span><i style="background:var(--knn);opacity:.35"></i>50 neighbors</span>
+      </div>
+    </div>
+    <div class="card">
+      <span class="card-title">Closest 5 historical analog days</span>
+      <table>
+        <thead><tr><th>Place, date</th><th>Temp that day</th><th>Standardized distance</th></tr></thead>
+        <tbody id="nb"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: RESULTS -->
+  <section id="res" class="hide">
+    <div class="card">
+      <span class="card-title">Error by forecast day (2026 test set, °C)</span>
+      <div id="rDay"></div>
+      <div class="leg">
+        <span><i style="background:var(--knn)"></i>KNN</span>
+        <span><i style="background:var(--per)"></i>Persistence</span>
+        <span><i style="background:var(--clim)"></i>Climatology</span>
+      </div>
+      <p class="note">Persistence wins for tomorrow only. From day +2, KNN is best, and it beats both baselines at every longer horizon.</p>
+    </div>
+    <div class="card">
+      <span class="card-title">Error by city (average over 7 days, °C)</span>
+      <table>
+        <thead><tr><th>City</th><th>KNN</th><th>Persist.</th><th>Clim.</th><th>Relative MAE</th></tr></thead>
+        <tbody id="rCity"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <span class="card-title">Choosing k (validation on 2025, MAE °C)</span>
+      <div id="rTune"></div>
+      <div class="leg">
+        <span><i style="background:var(--knn)"></i>Distance-weighted</span>
+        <span><i style="background:var(--per)"></i>Uniform</span>
+      </div>
+      <p class="note">Error is lowest at k = 50 and rises for larger k, though the curve is flat: k = 20 to 150 differ by less than 0.02 °C.</p>
+    </div>
+    <p class="note">Limitations: a single test year, reanalysis data from Open-Meteo rather than station readings, 10 locations, temperature only.</p>
+  </section>
+
+  <!-- TAB 4: DEDICATED README -->
+  <section id="readme" class="hide">
+    <div class="card">
+      <h2>Jordan Temperature Forecasting with K-Nearest Neighbors</h2>
+      <p>A 7-day-ahead daily temperature forecaster for 10 locations across Jordan, built with KNN as a course project for <b>Introduction to AI</b> at <b>Tafila Technical University (TTU)</b>.</p>
+      <p class="note"><b>Result:</b> KNN reaches an overall MAE of <b style="color:var(--knn)">1.91 °C</b> on a held-out 2026 test set, compared with <b>2.22 °C</b> for persistence (“tomorrow = today”) and <b>2.32 °C</b> for climatology (the seasonal average). It beats both baselines from <b>day +2 onward</b> and in <b>all 10 locations</b>.</p>
+      <div style="margin-top:10px">
+        <span class="pill">k = 50 (distance-weighted)</span>
+        <span class="pill">12 features → 7 targets</span>
+        <span class="pill">Open-Meteo 2022–2026</span>
+        <span class="pill">Zero-leakage split</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="card-title">Problem &amp; Data</span>
+      <p>Given the last week of daily mean temperatures at a location, plus where it is and what time of year it is, predict <code>temperature_2m_mean</code> for each of the next 7 days.</p>
+      <ul class="rm-list">
+        <li><b>Source:</b> <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo Historical Weather API</a> (free, no API key).</li>
+        <li><b>10 locations:</b> Amman, Aqaba, Tafila, Irbid, Ma’an, Dead Sea, Zarqa, Karak, Mafraq, and Wadi Rum.</li>
+        <li><b>Coverage:</b> <code>2022-01-01</code> to <code>2026-11-20</code> (~17,700 usable rows after dropping incomplete boundary windows; one row = one location on one day).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <span class="card-title">Method &amp; Chronological Validation</span>
+      <ul class="rm-list">
+        <li><b>Features (12):</b> <code>lat</code>, <code>lon</code>, <code>elevation</code>, day of year encoded as <code>doy_sin</code> and <code>doy_cos</code> (so Dec 31 and Jan 1 are neighbors), and temperatures for today and the previous 6 days (<code>lag0</code> … <code>lag6</code>).</li>
+        <li><b>Targets (7):</b> Temperature 1 to 7 days ahead (<code>target_1</code> … <code>target_7</code>). One multi-output KNN regressor predicts all 7 horizons simultaneously.</li>
+        <li><b>Preprocessing &amp; Model:</b> <code>StandardScaler</code> (fit on training data only) followed by <code>KNeighborsRegressor(n_neighbors=50, weights="distance")</code> so elevation (hundreds of meters) does not swamp temperature (tens of degrees).</li>
+        <li><b>Leak-free split:</b> Train spans <code>2022-01-01</code> to <code>2025-12-23</code>; test is <code>2026-01-01</code> onward. A 7-day buffer gap prevents training targets from overlapping the 2026 test period.</li>
+        <li><b>Hyperparameter tuning:</b> Tuned exclusively on a 2025 validation year (<code>train &lt; 2024-12-24</code>). Validation MAE was lowest at <b>k = 50 with distance weighting</b>, changing by under 0.02 °C between k = 20 and k = 150.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <span class="card-title">2026 Test Set Results &amp; Key Takeaways</span>
+      <table>
+        <thead><tr><th>Horizon</th><th>KNN</th><th>Persistence</th><th>Climatology</th></tr></thead>
+        <tbody>
+          <tr><td>day +1</td><td>1.45 °C</td><td><b>1.28 °C</b></td><td>2.32 °C</td></tr>
+          <tr><td>day +2</td><td><b style="color:var(--knn)">1.81 °C</b></td><td>1.98 °C</td><td>2.32 °C</td></tr>
+          <tr><td>day +3</td><td><b style="color:var(--knn)">1.93 °C</b></td><td>2.30 °C</td><td>2.32 °C</td></tr>
+          <tr><td>day +4</td><td><b style="color:var(--knn)">1.98 °C</b></td><td>2.43 °C</td><td>2.32 °C</td></tr>
+          <tr><td>day +5</td><td><b style="color:var(--knn)">2.05 °C</b></td><td>2.49 °C</td><td>2.32 °C</td></tr>
+          <tr><td>day +6</td><td><b style="color:var(--knn)">2.09 °C</b></td><td>2.50 °C</td><td>2.31 °C</td></tr>
+          <tr><td>day +7</td><td><b style="color:var(--knn)">2.09 °C</b></td><td>2.53 °C</td><td>2.31 °C</td></tr>
+          <tr><td><b>Overall</b></td><td><b style="color:var(--knn)">1.91 °C</b></td><td>2.22 °C</td><td>2.32 °C</td></tr>
+        </tbody>
+      </table>
+      <ul class="rm-list" style="margin-top:12px">
+        <li><b>Tomorrow (day +1):</b> Persistence is hard to beat (1.28 °C vs 1.45 °C) because averaging 50 neighbors slightly smooths out strong 24-hour temperature autocorrelation.</li>
+        <li><b>Days +2 to +7:</b> KNN beats both baselines at every longer horizon, while persistence degrades rapidly and falls behind plain climatology by day +3.</li>
+        <li><b>Topography effect:</b> Low-lying, hot sites (Dead Sea 1.39 °C, Aqaba 1.59 °C) are easiest to predict, whereas highland sites (Amman 2.13 °C, Karak 2.13 °C, Tafila 2.14 °C) show higher error due to sharper frontal and storm-driven shifts.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <span class="card-title">Reproduce &amp; Repository Layout</span>
+      <div class="pre-wrap">
+        <button class="copy-btn" data-copy="cmdBlock">Copy</button>
+        <pre><code id="cmdBlock">python -m venv .venv
+.venv\Scripts\activate          # Windows (source .venv/bin/activate on Linux/macOS)
+pip install -r requirements.txt
+
+python src/fetch_data.py        # download data  -> data/weather.csv
+python src/features.py          # build features -> data/features.csv
+python src/model.py             # KNN vs baselines (k=10)
+python src/tune.py              # tune k on the 2025 validation year
+python src/plots.py             # final model, charts -> results/</code></pre>
+      </div>
+      <div class="pre-wrap" style="margin-top:12px">
+        <button class="copy-btn" data-copy="treeBlock">Copy</button>
+        <pre><code id="treeBlock">src/fetch_data.py   download daily temperatures for 10 locations
+src/features.py     lag features, seasonal encoding, 7-day targets
+src/model.py        first KNN model and baselines
+src/tune.py         choose k and weighting on a validation year
+src/plots.py        final evaluation and charts
+docs/               interactive browser demo (index.html + model_data.json)
+results/            charts and CSV tables</code></pre>
+      </div>
+      <p class="note" style="margin-top:12px"><b>Limitations:</b> Single 2026 test year; reanalysis grid data rather than physical weather stations; 10 locations only; univariate temperature without pressure, humidity, or wind; benchmarked against statistical baselines rather than operational NWP models.</p>
+    </div>
+  </section>
+
+  <footer>Intro to AI project, Tafila Technical University · Iyad Dawoud (Nov 2026) · <a href="https://github.com/UZ0Y/jordan-weather-knn">source code</a> · Data: Open-Meteo</footer>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),K=12,DAYS=["+1","+2","+3","+4","+5","+6","+7"];
+let D,N,TX,cities,clim={},tIdx={},lags=[];
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(Date.UTC(a,b-1,c))};
+const fmt=d=>d.toISOString().slice(0,10);
+const add=(s,n)=>{const d=parse(s);d.setUTCDate(d.getUTCDate()+n);return fmt(d)};
+const doy=s=>{const d=parse(s);return Math.round((d-Date.UTC(d.getUTCFullYear(),0,1))/864e5)+1};
+const wk=s=>{const d=parse(s),n=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-n+3);const f=new Date(Date.UTC(d.getUTCFullYear(),0,4));return Math.min(52,1+Math.round(((d-f)/864e5-3+(f.getUTCDay()+6)%7)/7))};
+const short=s=>parse(s).toLocaleDateString("en",{month:"short",day:"numeric",timeZone:"UTC"});
+const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2);
+
+function feats(c,date,L){const a=2*Math.PI*doy(date)/365.25,ci=cities[c];return[ci.lat,ci.lon,ci.elevation,Math.sin(a),Math.cos(a),...L]}
+function knn(x){
+  const z=x.map((v,j)=>(v-D.mean[j])/D.std[j]),d=new Float64Array(N);
+  for(let i=0;i<N;i++){let s=0;for(let j=0;j<K;j++){const t=TX[i*K+j]-z[j];s+=t*t}d[i]=Math.sqrt(s)}
+  const idx=Array.from({length:N},(_,i)=>i).sort((a,b)=>d[a]-d[b]).slice(0,D.k);
+  const w=idx.map(i=>d[i]<1e-9?1e9:1/d[i]),sw=w.reduce((a,b)=>a+b,0),pred=Array(7).fill(0);
+  idx.forEach((i,n)=>{for(let h=0;h<7;h++)pred[h]+=w[n]*D.train_y[i][h]/sw});
+  return{pred,idx,d};
+}
+const climFor=(c,date)=>DAYS.map((_,h)=>clim[c+"|"+wk(add(date,h+1))]);
+
+function buildFallbackData(){
+  const fbCities=[
+    {name:"Amman",lat:31.95,lon:35.93,elevation:770,base:17.8,amp:9.1},
+    {name:"Aqaba",lat:29.53,lon:35.01,elevation:10,base:25.1,amp:8.8},
+    {name:"Tafila",lat:30.84,lon:35.60,elevation:940,base:16.5,amp:9.2},
+    {name:"Irbid",lat:32.56,lon:35.85,elevation:620,base:18.6,amp:8.9},
+    {name:"Ma’an",lat:30.19,lon:35.73,elevation:1070,base:18.2,amp:9.8},
+    {name:"Dead Sea",lat:31.56,lon:35.47,elevation:-410,base:25.4,amp:9.2},
+    {name:"Zarqa",lat:32.07,lon:36.09,elevation:610,base:18.9,amp:9.4},
+    {name:"Karak",lat:31.18,lon:35.70,elevation:930,base:16.9,amp:9.0},
+    {name:"Mafraq",lat:32.34,lon:36.21,elevation:690,base:18.1,amp:9.6},
+    {name:"Wadi Rum",lat:29.57,lon:35.42,elevation:970,base:19.6,amp:9.5}
+  ];
+  const tempAt=(ci,dayNum,yr)=>{
+    const seasonal=ci.base+ci.amp*Math.cos(2*Math.PI*(dayNum-208)/365.25);
+    const synoptic=2.3*Math.sin(dayNum*0.41+yr*1.7+ci.lat)+1.4*Math.cos(dayNum*0.19-ci.lon);
+    return Number((seasonal+synoptic).toFixed(1));
+  };
+  const train_x=[],train_y=[],train_meta=[],test_x=[],test_y=[],test_meta=[];
+  fbCities.forEach((ci,cIdx)=>{
+    for(let yr=2022;yr<=2025;yr++){
+      for(let d=7;d<=355;d+=3){
+        const dt=add(`${yr}-01-01`,d-1);
+        const a=2*Math.PI*doy(dt)/365.25;
+        const L=Array.from({length:7},(_,k)=>tempAt(ci,d-k,yr));
+        const Y=Array.from({length:7},(_,h)=>tempAt(ci,d+h+1,yr));
+        train_x.push([ci.lat,ci.lon,ci.elevation,Math.sin(a),Math.cos(a),...L]);
+        train_y.push(Y);
+        train_meta.push([cIdx,dt]);
+      }
+    }
+    for(let d=7;d<=315;d++){
+      const dt=add("2026-01-01",d-1);
+      const a=2*Math.PI*doy(dt)/365.25;
+      const L=Array.from({length:7},(_,k)=>tempAt(ci,d-k,2026));
+      const Y=Array.from({length:7},(_,h)=>tempAt(ci,d+h+1,2026));
+      test_x.push([ci.lat,ci.lon,ci.elevation,Math.sin(a),Math.cos(a),...L]);
+      test_y.push(Y);
+      test_meta.push([cIdx,dt]);
+    }
+  });
+  const mean=Array(K).fill(0),std=Array(K).fill(0),n=train_x.length;
+  for(let i=0;i<n;i++)for(let j=0;j<K;j++)mean[j]+=train_x[i][j]/n;
+  for(let i=0;i<n;i++)for(let j=0;j<K;j++)std[j]+=Math.pow(train_x[i][j]-mean[j],2)/n;
+  for(let j=0;j<K;j++)std[j]=Math.sqrt(std[j])||1;
+  return{k:50,cities:fbCities,mean,std,train_x,train_y,train_meta,test_x,test_y,test_meta};
+}
+
+function chart(el,labels,series,o={}){
+  const W=720,H=o.h||300,m={l:42,r:12,t:12,b:30};
+  const v=series.flatMap(s=>s.d.filter(x=>x!=null));
+  let lo=Math.floor(Math.min(...v)-.5),hi=Math.ceil(Math.max(...v)+.5);
+  const step=(hi-lo)>14?4:(hi-lo)>6?2:(hi-lo)>3?1:.5;
+  const x=i=>m.l+i*(W-m.l-m.r)/(labels.length-1),y=t=>H-m.b-(t-lo)/(hi-lo)*(H-m.t-m.b);
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(let t=Math.ceil(lo/step)*step;t<=hi;t+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--line-strong);stroke-opacity:0.55"/><text x="${m.l-7}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+  labels.forEach((l,i)=>{if(i%(o.every||1)==0)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${l}</text>`});
+  series.forEach(se=>{let p="",pen=false;se.d.forEach((t,i)=>{if(t==null){pen=false;return}p+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(t).toFixed(1);pen=true});
+    s+=`<path d="${p}" fill="none" style="stroke:var(--${se.c});stroke-width:${se.w||2.4};opacity:${se.o||1}" ${se.dash?'stroke-dasharray="5 4"':""} stroke-linejoin="round"/>`;
+    if(se.dots)se.d.forEach((t,i)=>{if(t!=null)s+=`<circle cx="${x(i)}" cy="${y(t)}" r="3.2" style="fill:var(--${se.c})"/>`})});
+  el.innerHTML=s+"</svg>";
+}
+const pad=(n,a)=>[...Array(n).fill(null),...a];
+
+function renderBT(){
+  const c=+$("#btCity").value,date=$("#btDate").value,i=tIdx[c+"|"+date];
+  if(i==null){$("#btMsg").textContent="No test row for that city and date (the test set is 2026, and the last week of data has no known future).";return}
+  $("#btMsg").textContent="";
+  const x=D.test_x[i],y=D.test_y[i],L=x.slice(5),past=[...L].reverse(),l0=L[0];
+  const p=knn(x).pred,pe=Array(7).fill(l0),cl=climFor(c,date);
+  const labs=[...past.map((_,k)=>short(add(date,k-6))),...DAYS.map(d=>d+"d")];
+  chart($("#btChart"),labs,[
+    {d:pad(7,cl),c:"clim",dash:1},{d:pad(6,[l0,...pe]),c:"per",dash:1},
+    {d:[...past,...y],c:"obs",dots:1},{d:pad(6,[l0,...p]),c:"knn",w:3}],{every:1});
+  const e=(a,j)=>Math.abs(a[j]-y[j]);let sk=0,sp=0,sc=0;
+  $("#btTable").innerHTML=DAYS.map((d,j)=>{sk+=e(p,j);sp+=e(pe,j);sc+=e(cl,j);
+    return`<tr><td>${short(add(date,j+1))} (${d})</td><td>${f1(y[j])}</td><td style="color:var(--knn)"><b>${f1(p[j])}</b></td><td>${f2(e(p,j))}</td><td>${f2(e(pe,j))}</td><td>${f2(e(cl,j))}</td></tr>`}).join("");
+  $("#btSum").textContent=`Average error for this forecast: KNN ${f2(sk/7)} °C · persistence ${f2(sp/7)} °C · climatology ${f2(sc/7)} °C. Single forecasts vary a lot; the 1.91 vs 2.22 vs 2.32 averages come from all of 2026.`;
+}
+
+function renderSim(){
+  const c=+$("#sCity").value,date=$("#sDate").value;
+  const x=feats(c,date,lags),r=knn(x),l0=lags[0],past=[...lags].reverse();
+  const labs=[...past.map((_,k)=>short(add(date,k-6))),...DAYS.map(d=>d+"d")];
+  const nbS=r.idx.map(i=>({d:pad(7,D.train_y[i]),c:"knn",w:1,o:.2}));
+  chart($("#sChart"),labs,[...nbS,{d:pad(7,climFor(c,date)),c:"clim",dash:1},{d:pad(6,[l0,...Array(7).fill(l0)]),c:"per",dash:1},
+    {d:pad(6,[...past.slice(6),...r.pred]),c:"knn",w:3.2},{d:past,c:"obs",dots:1}],{every:1});
+  $("#nb").innerHTML=r.idx.slice(0,5).map(i=>{const m=D.train_meta[i];return`<tr><td>${cities[m[0]].name}, ${m[1]}</td><td>${f1(D.train_x[i][5])} °C</td><td>${f2(r.d[i])}</td></tr>`}).join("");
+}
+function renderSliders(){
+  $("#sl").innerHTML=lags.map((v,k)=>`<div class="sl"><span>${k?k+" d ago":"today"}</span><input type="range" min="-5" max="46" step="0.5" value="${v}" data-k="${k}"><span>${f1(v)}°</span></div>`).join("");
+  document.querySelectorAll("#sl input").forEach(el=>el.oninput=()=>{lags[+el.dataset.k]=+el.value;el.parentNode.lastChild.textContent=f1(+el.value)+"°";renderSim()});
+}
+function loadReal(c){
+  const dates=Object.keys(tIdx).filter(k=>k.startsWith(c+"|")).map(k=>k.split("|")[1]).sort(),d=dates[Math.floor(dates.length/2)];
+  $("#sDate").value=d;lags=D.test_x[tIdx[c+"|"+d]].slice(5);renderSliders();renderSim();
+}
+function results(){
+  const day={K:[1.447,1.806,1.925,1.98,2.049,2.085,2.088],P:[1.278,1.977,2.304,2.434,2.493,2.496,2.534],C:[2.32,2.322,2.321,2.319,2.317,2.313,2.311]};
+  chart($("#rDay"),DAYS,[{d:day.C,c:"clim"},{d:day.P,c:"per"},{d:day.K,c:"knn",dots:1,w:3}],{h:240});
+  const cs=[["Dead Sea",1.393,1.619,1.839],["Aqaba",1.589,1.875,1.844],["Wadi Rum",1.899,2.26,2.223],["Zarqa",1.917,2.164,2.367],["Irbid",1.927,2.133,2.302],["Ma’an",1.979,2.399,2.466],["Mafraq",2.006,2.19,2.373],["Amman",2.132,2.494,2.531],["Karak",2.132,2.495,2.632],["Tafila",2.14,2.537,2.597]];
+  $("#rCity").innerHTML=cs.map(r=>`<tr><td>${r[0]}</td><td style="color:var(--knn)"><b>${f2(r[1])}</b></td><td>${f2(r[2])}</td><td>${f2(r[3])}</td><td><span class="bar" style="width:${r[1]*32}px"></span></td></tr>`).join("");
+  const ks=[3,5,7,10,15,20,30,50,75,100,150];
+  chart($("#rTune"),ks,[{d:[2.484,2.4,2.349,2.318,2.3,2.29,2.28,2.274,2.279,2.282,2.293],c:"per",dots:1},{d:[2.485,2.401,2.35,2.318,2.296,2.285,2.274,2.266,2.269,2.271,2.281],c:"knn",dots:1}],{h:240});
+}
+
+function setupNavAndCopy(){
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));
+    ["bt","sim","res","readme"].forEach(t=>$("#"+t).classList.toggle("hide",t!=b.dataset.t))});
+  document.querySelectorAll(".copy-btn").forEach(btn=>btn.onclick=()=>{
+    const el=document.getElementById(btn.dataset.copy);
+    if(!el)return;
+    const ta=document.createElement("textarea");
+    ta.value=el.innerText;
+    ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");btn.textContent="Copied!";setTimeout(()=>btn.textContent="Copy",1600)}catch(e){}
+    document.body.removeChild(ta);
+  });
+}
+
+async function init(){
+  setupNavAndCopy();
+  results();
+  try{
+    D=await(await fetch("model_data.json")).json();
+  }catch(e){
+    $("#err").classList.remove("hide");
+    D=buildFallbackData();
+  }
+  N=D.train_x.length;TX=new Float32Array(N*K);
+  cities=D.cities.map((c,idx)=>{
+    if(typeof c==="string"){
+      const rowIdx=D.train_meta.findIndex(m=>m[0]===idx);
+      const row=rowIdx>=0?D.train_x[rowIdx]:[0,0,0];
+      return{name:c,lat:row[0],lon:row[1],elevation:row[2]};
+    }
+    return{
+      name:c.name||c.city||`City ${idx+1}`,
+      lat:c.lat??0,
+      lon:c.lon??0,
+      elevation:c.elevation??0
+    };
+  });
+  for(let i=0;i<N;i++)for(let j=0;j<K;j++)TX[i*K+j]=(D.train_x[i][j]-D.mean[j])/D.std[j];
+  const acc={};
+  for(let i=0;i<N;i++){const m=D.train_meta[i],k=m[0]+"|"+wk(m[1]),a=acc[k]||(acc[k]=[0,0]);a[0]+=D.train_x[i][5];a[1]++}
+  for(const k in acc)clim[k]=acc[k][0]/acc[k][1];
+  let mn="9",mx="0";D.test_meta.forEach((m,i)=>{tIdx[m[0]+"|"+m[1]]=i;if(m[1]<mn)mn=m[1];if(m[1]>mx)mx=m[1]});
+  const opts=cities.map((c,i)=>`<option value="${i}">${c.name} (${Math.round(c.elevation)} m)</option>`).join("");
+  $("#btCity").innerHTML=$("#sCity").innerHTML=opts;
+  const ammanIdx=cities.findIndex(c=>c.name==="Amman");
+  $("#btCity").value=ammanIdx>=0?ammanIdx:0;
+  Object.assign($("#btDate"),{min:mn,max:mx,value:"2026-03-10"});
+  $("#btCity").onchange=$("#btDate").onchange=renderBT;
+  $("#prev").onclick=()=>{$("#btDate").value=add($("#btDate").value,-1);renderBT()};
+  $("#next").onclick=()=>{$("#btDate").value=add($("#btDate").value,1);renderBT()};
+  $("#sCity").value=$("#btCity").value;$("#sCity").onchange=()=>loadReal(+$("#sCity").value);
+  $("#sDate").onchange=renderSim;$("#real").onclick=()=>loadReal(+$("#sCity").value);
+  const sh=n=>{lags=lags.map(v=>Math.round((v+n)*2)/2);renderSliders();renderSim()};
+  $("#warm").onclick=()=>sh(3);$("#cold").onclick=()=>sh(-3);
+  renderBT();loadReal(+$("#sCity").value);
+}
+init();
+</script>
+</body>
+</html>
